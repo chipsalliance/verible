@@ -58,4 +58,4 @@ See the [README file for further information.](README.md)
 
 ## Version
 
-Generated on 2026-11-18 10:33:21 -0800 from [5a46a15](https://github.com/google/verible/commit/5a46a151634ca141e92b3f44a5b0d97faef22037)
+Generated on 2026-11-30 10:52:57 -0800 from [230db67](https://github.com/google/verible/commit/230db676d1b8af4adaa6a373de14e92ae69b7201)
