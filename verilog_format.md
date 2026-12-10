@@ -113,6 +113,7 @@ To pipe from stdin, use '-' as <file>.
       input errors or internal errors. In all error conditions, the original
       text is always preserved. This is useful in deploying services where
       fail-safe behaviors should be considered a success.); default: true;
+    --i (Alias for --inplace.); default: false;
     --inplace (If true, overwrite the input file on successful conditions.);
       default: false;
     --lines (Specific lines to format, 1-based, comma-separated, inclusive N-M
@@ -148,4 +149,4 @@ path.
 
 ## Version
 
-Generated on 2026-11-30 10:52:57 -0800 from [230db67](https://github.com/google/verible/commit/230db676d1b8af4adaa6a373de14e92ae69b7201)
+Generated on 2026-12-10 13:11:43 +0100 from [18044dc](https://github.com/google/verible/commit/18044dc8bb8f2cdfdabc10f288a39b3ffd11bd01)
