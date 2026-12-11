@@ -6871,6 +6871,12 @@ nonblocking_assignment
   : lpvalue TK_LE delay_or_event_control_opt expression ';'
     { $$ = MakeTaggedNode(N::kNonblockingAssignmentStatement, $1, $2, $3, $4, $5); }
     /* This rule overlaps with clocking_drive. */
+  // Same builtin_array_method-named-lvalue edge case as blocking_assignment.
+  | reference '.' builtin_array_method TK_LE delay_or_event_control_opt expression ';'
+    { $$ = MakeTaggedNode(N::kNonblockingAssignmentStatement, MakeTaggedNode(
+        N::kLPValue, ExtendNode($1, MakeTaggedNode(
+          N::kHierarchyExtension, $2, $3, nullptr))
+      ), $4, $5, $6, $7); }
   ;
 clocking_drive_only
   : lpvalue TK_LE cycle_delay expression ';'
@@ -6891,8 +6897,26 @@ procedural_continuous_assignment
     { $$ = MakeTaggedNode(N::kProceduralContinuousForceStatement, $1,
                           MakeTaggedNode(N::kNetVariableAssignment, $2, $3, $4),
                           $5); }
+  // edge case to avoid R/R with reference_or_call, same as cont_assign and
+  // blocking_assignment: a hierarchical lvalue whose last component happens
+  // to lex as a builtin array method name (e.g. "reverse", "sort",
+  // "unique") is not reducible through the restricted 'reference' used by
+  // lpvalue, so it needs its own rule here.
+  | TK_force reference '.' builtin_array_method '=' expression ';'
+    { $$ = MakeTaggedNode(N::kProceduralContinuousForceStatement, $1,
+                          MakeTaggedNode(N::kNetVariableAssignment, MakeTaggedNode(
+                            N::kLPValue, ExtendNode($2, MakeTaggedNode(
+                              N::kHierarchyExtension, $3, $4, nullptr))
+                          ), $5, $6),
+                          $7); }
   | TK_release lpvalue ';'
     { $$ = MakeTaggedNode(N::kProceduralContinuousReleaseStatement, $1, $2, $3); }
+  // Same edge case as above, for release.
+  | TK_release reference '.' builtin_array_method ';'
+    { $$ = MakeTaggedNode(N::kProceduralContinuousReleaseStatement, $1,
+                          MakeTaggedNode(N::kLPValue, ExtendNode($2, MakeTaggedNode(
+                            N::kHierarchyExtension, $3, $4, nullptr))),
+                          $5); }
   ;
 
 case_statement

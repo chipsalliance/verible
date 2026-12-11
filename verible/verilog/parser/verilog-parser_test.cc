@@ -5827,6 +5827,48 @@ static constexpr ParserTestCaseArray kNetAliasTests = {
     "endmodule;\n",
 };
 
+// Issue #2664: a hierarchical lvalue whose last component happens to lex
+// as a builtin array method name ("reverse", "sort", "unique", ...) must
+// still be usable with force/release and nonblocking assignment, same as
+// any other net/variable name (IEEE 1800-2017 10.6.2).
+static constexpr ParserTestCaseArray kForceReleaseArrayMethodNameTests = {
+    "module m;\n"
+    "  initial begin\n"
+    "    force dut.reverse = 1'b1;\n"
+    "    release dut.reverse;\n"
+    "  end\n"
+    "endmodule\n",
+
+    "module m;\n"
+    "  initial begin\n"
+    "    force dut.sort = 1'b1;\n"
+    "    release dut.sort;\n"
+    "  end\n"
+    "endmodule\n",
+
+    "module m;\n"
+    "  initial begin\n"
+    "    force dut.unique = 1'b1;\n"
+    "    release dut.unique;\n"
+    "  end\n"
+    "endmodule\n",
+
+    // Same root cause affects nonblocking assignment to such a name.
+    "module m;\n"
+    "  initial begin\n"
+    "    dut.reverse <= 1'b1;\n"
+    "  end\n"
+    "endmodule\n",
+
+    // Non-conflicting names must keep working (no regression).
+    "module m;\n"
+    "  initial begin\n"
+    "    force dut.speed = 1'b1;\n"
+    "    release dut.speed;\n"
+    "  end\n"
+    "endmodule\n",
+};
+
 // These tests target LRM Ch. 33
 static constexpr ParserTestCaseArray kLibraryTests = {
     ";\n",
@@ -6450,6 +6492,9 @@ TEST(VerilogParserTest, RandSequenceTests) {
   TestVerilogParser(kRandSequenceTests);
 }
 TEST(VerilogParserTest, Aliases) { TestVerilogParser(kNetAliasTests); }
+TEST(VerilogParserTest, ForceReleaseArrayMethodNames) {
+  TestVerilogParser(kForceReleaseArrayMethodNameTests);
+}
 TEST(VerilogParserTest, Library) { TestVerilogLibraryParser(kLibraryTests); }
 
 // Tests on invalid code.
