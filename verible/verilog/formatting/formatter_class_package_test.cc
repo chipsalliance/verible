@@ -807,7 +807,7 @@ static constexpr FormatterTestCase kClassPackageFormatterTestCases[] = {
      "class i_love_params  // comment\n"
      ";\n"
      "  foo #(\n"
-     "        .foobar(quuuuux)  // comment\n"
+     "      .foobar(quuuuux)  // comment\n"
      "      , .cat   (dog)\n"
      "  ) baz  // comment\n"
      "  ;\n"
