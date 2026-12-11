@@ -576,7 +576,7 @@ TEST(FormatterEndToEndTest, PortListCommentWithLineContinuationDoesNotAbort) {
        "endmodule\n",
        "module m (\n"
        "    //\\\n"
-       "      input a\n"
+       "    input a\n"
        "    , input b\n"
        ");\n"
        "endmodule\n"},
