@@ -828,6 +828,7 @@ void TreeUnwrapper::SetIndentationsAndCreatePartitions(
     case NodeEnum::kInitialStatement:
     case NodeEnum::kFinalStatement:
     case NodeEnum::kDisableStatement:
+    case NodeEnum::kDefaultDisableStatement:
     case NodeEnum::kSpecifyItem:
     case NodeEnum::kForInitialization:
     case NodeEnum::kForCondition:
@@ -844,6 +845,7 @@ void TreeUnwrapper::SetIndentationsAndCreatePartitions(
     case NodeEnum::kPortDeclaration:
     case NodeEnum::kParamDeclaration:
     case NodeEnum::kClockingDeclaration:
+    case NodeEnum::kDefaultClockingStatement:
     case NodeEnum::kClockingItem:
     case NodeEnum::kUdpPrimitive:
     case NodeEnum::kGenvarDeclaration:
