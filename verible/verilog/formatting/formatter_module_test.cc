@@ -3174,6 +3174,52 @@ TEST(FormatterEndToEndTest, TimeunitsDeclarations) {
   RunFormatterTestCases(style, kTestCases);
 }
 
+TEST(FormatterEndToEndTest, DefaultDisableAndClockingStatements) {
+  static constexpr FormatterTestCase kTestCases[] = {
+      // Issue #2665: blank line after "default disable iff" was being
+      // dropped, and the following label was merged onto the same line
+      // as "default disable iff". Both the blank line and the label/
+      // assertion split are preserved by the fix.
+      {"module m;\n"
+       "  default disable iff (!rst_ni);\n"
+       "\n"
+       "  x_a :\n"
+       "  assert property (@(posedge clk_i) a_i);\n"
+       "endmodule\n",
+       "module m;\n"
+       "  default disable iff (!rst_ni);\n"
+       "\n"
+       "  x_a :\n"
+       "  assert property (@(posedge clk_i) a_i);\n"
+       "endmodule\n"},
+      // Same issue for "default clocking" (without a clocking body).
+      {"module m;\n"
+       "  default clocking cb2;\n"
+       "\n"
+       "  x_a :\n"
+       "  assert property (@(posedge clk_i) a_i);\n"
+       "endmodule\n",
+       "module m;\n"
+       "  default clocking cb2;\n"
+       "\n"
+       "  x_a :\n"
+       "  assert property (@(posedge clk_i) a_i);\n"
+       "endmodule\n"},
+      // No blank line: statements are still split onto their own lines.
+      {"module m;\n"
+       "  default disable iff (!rst_ni); x_a : assert property (y);\n"
+       "endmodule\n",
+       "module m;\n"
+       "  default disable iff (!rst_ni);\n"
+       "  x_a :\n"
+       "  assert property (y);\n"
+       "endmodule\n"},
+  };
+
+  FormatStyle style;  // default column_limit (100)
+  RunFormatterTestCases(style, kTestCases);
+}
+
 }  // namespace
 }  // namespace formatter
 }  // namespace verilog

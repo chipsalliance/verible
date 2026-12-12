@@ -8495,6 +8495,48 @@ TEST_F(TreeUnwrapperTest, UnwrapTimeunitsTests) {
                                      test_case));
   }
 }
+
+const TreeUnwrapperTestData kUnwrapDefaultDisableAndClockingTestCases[] = {
+    {
+        "default disable iff followed by labeled assertion, blank line kept",
+        "module m;\n"
+        "  default disable iff (rst);\n"
+        "\n"
+        "  x_a : assert property (y);\n"
+        "endmodule\n",
+        ModuleDeclaration(
+            0, L(0, {"module", "m", ";"}),
+            ModuleItemList(
+                1, L(1, {"default", "disable", "iff", "(", "rst", ")", ";"}),
+                L(1, {"x_a", ":"}),
+                L(1, {"assert", "property", "(", "y", ")", ";"})),
+            L(0, {"endmodule"})),
+    },
+    {
+        "default clocking followed by labeled assertion, blank line kept",
+        "module m;\n"
+        "  default clocking cb;\n"
+        "\n"
+        "  x_a : assert property (y);\n"
+        "endmodule\n",
+        ModuleDeclaration(
+            0, L(0, {"module", "m", ";"}),
+            ModuleItemList(1, L(1, {"default", "clocking", "cb", ";"}),
+                           L(1, {"x_a", ":"}),
+                           L(1, {"assert", "property", "(", "y", ")", ";"})),
+            L(0, {"endmodule"})),
+    },
+};
+
+TEST_F(TreeUnwrapperTest, UnwrapDefaultDisableAndClockingTests) {
+  for (const auto &test_case : kUnwrapDefaultDisableAndClockingTestCases) {
+    auto tree_unwrapper = CreateTreeUnwrapper(test_case.source_code);
+    const auto *uwline_tree = tree_unwrapper->Unwrap();
+    EXPECT_TRUE(VerifyUnwrappedLines(&std::cout, *ABSL_DIE_IF_NULL(uwline_tree),
+                                     test_case));
+  }
+}
+
 }  // namespace
 }  // namespace formatter
 }  // namespace verilog
