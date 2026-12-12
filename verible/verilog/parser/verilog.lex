@@ -49,6 +49,25 @@
 /* Replace the state on the top of the stack with a new one. */
 #define yy_set_top_state(state)  { yy_pop_state(); yy_push_state(state); }
 
+/* Returns the trailing line terminator of the current token to the input
+ * stream: two bytes for "\r\n", one byte for a lone "\n" (or "\r").  Plain
+ * yyless(yyleng-1) leaves a stray '\r' in the token on CRLF files, which makes
+ * the formatter emit "\r\r\n" and fail lexical verification.  See #2605, #2607
+ * and #2617.  Only valid when the token ends with a line terminator. */
+#define yyless_line_terminator()                       \
+  yyless((yyleng >= 2 && yytext[yyleng - 1] == '\n' && \
+          yytext[yyleng - 2] == '\r')                  \
+             ? yyleng - 2                              \
+             : yyleng - 1)
+
+/* Like yyless_line_terminator(), but also returns the backslash in front of
+ * the terminator.  Only valid when the token ends with a {LineContinuation}. */
+#define yyless_line_continuation()                      \
+  yyless((yyleng >= 3 && yytext[yyleng - 1] == '\n' &&  \
+          yytext[yyleng - 2] == '\r')                   \
+             ? yyleng - 3                               \
+             : yyleng - 2)
+
 /* TODO(fangism): Track yylineno with column position.  */
 
 %}
@@ -247,12 +266,12 @@ PragmaEndProtected {Pragma}{Space}+protect{Space}+end_protected
   yy_push_state(ENCRYPTED);
 }
 <ENCRYPTED>{PragmaEndProtected}{IgnoreToEndOfLine} {
-  yyless(yyleng -1);  /* return \n to stream */
+  yyless_line_terminator();  /* return line terminator to stream */
   UpdateLocation();
   yy_pop_state();
 }
 <ENCRYPTED>`endprotected{IgnoreToEndOfLine} {
-  yyless(yyleng -1);  /* return \n to stream */
+  yyless_line_terminator();  /* return line terminator to stream */
   UpdateLocation();
   yy_pop_state();
 }
@@ -282,7 +301,7 @@ PragmaEndProtected {Pragma}{Space}+protect{Space}+end_protected
     return TK_EOL_COMMENT;
   }
   {LineContinuation} {
-    yyless(yyleng-2);  /* return \\\n to input stream */
+    yyless_line_continuation();  /* return \\ and the line terminator */
     UpdateLocation();
     yy_pop_state();
     return TK_EOL_COMMENT;
@@ -297,10 +316,7 @@ PragmaEndProtected {Pragma}{Space}+protect{Space}+end_protected
     // This is needed in order to avoid lexical differences when the line
     // endings are changed through verible-verilog-format. See [1]
     // [1] https://github.com/chipsalliance/verible/pull/2371
-    if(yytext[yyleng-2] == '\r')
-      yyless(yyleng-2);  /* return \r\n to input stream */
-    else
-      yyless(yyleng-1);  /* return \n to input stream */
+    yyless_line_terminator();  /* return line terminator to input stream */
     UpdateLocation();
     yy_pop_state();
     return TK_EOL_COMMENT;
@@ -878,7 +894,7 @@ zi_zp { UpdateLocation(); return TK_zi_zp; }
     return TK_COMMENT_BLOCK;
   }
   {EndOfLineComment} {
-    yyless(yyleng-1);  /* return \n to input stream */
+    yyless_line_terminator();  /* return line terminator to input stream */
     UpdateLocation();
     return TK_EOL_COMMENT;
   }
@@ -993,10 +1009,7 @@ zi_zp { UpdateLocation(); return TK_zi_zp; }
     // Match IN_EOL_COMMENT: CRLF is a two-character terminator. Using
     // yyless(yyleng-1) left `\r` in the comment token, so the formatter
     // emitted `\r\r\n` after `timescale comments (issue #2605, PR #2371).
-    if (yyleng >= 2 && yytext[yyleng - 2] == '\r')
-      yyless(yyleng - 2);  /* return \r\n to input stream */
-    else
-      yyless(yyleng - 1);  /* return \n to input stream */
+    yyless_line_terminator();  /* return line terminator to input stream */
     UpdateLocation();
     return TK_EOL_COMMENT;
   }
@@ -1148,7 +1161,7 @@ zi_zp { UpdateLocation(); return TK_zi_zp; }
 }
 
 <IGNORE_REST_OF_LINE>{RestOfLine} {
-  yyless(yyleng -1);  /* return \n to input stream */
+  yyless_line_terminator();  /* return line terminator to input stream */
   UpdateLocation();
   yy_pop_state();
   /* ignore */
@@ -1227,7 +1240,7 @@ zi_zp { UpdateLocation(); return TK_zi_zp; }
     /* If code abruptly terminates (EOF) after a line continuation,
      * just return accumulated text.  Fixes b/37984133. */
     if (YY_CURRENT_BUFFER->yy_buffer_status == YY_BUFFER_EOF_PENDING) {
-      yyless(yyleng-1);  /* return \n to input stream */
+      yyless_line_terminator();  /* return line terminator to input stream */
       UpdateLocation();
       yy_pop_state();
       return PP_define_body;
@@ -1235,10 +1248,7 @@ zi_zp { UpdateLocation(); return TK_zi_zp; }
     yymore();
   }
   {DiscontinuedLine} {
-    if (yyleng >= 2 && yytext[yyleng - 2] == '\r')
-      yyless(yyleng - 2);  /* return \r\n to input stream */
-    else
-      yyless(yyleng - 1);  /* return \n to input stream */
+    yyless_line_terminator();  /* return line terminator to input stream */
     UpdateLocation();
     yy_pop_state();
     /* Return a dummy token so the Location range of the definition (@$) spans
@@ -1275,7 +1285,7 @@ zi_zp { UpdateLocation(); return TK_zi_zp; }
     return TK_COMMENT_BLOCK;
   }
   {EndOfLineComment} {
-    yyless(yyleng-1);  /* return \n to input stream */
+    yyless_line_terminator();  /* return line terminator to input stream */
     UpdateLocation();
     return TK_EOL_COMMENT;
   }
@@ -1594,7 +1604,7 @@ zi_zp { UpdateLocation(); return TK_zi_zp; }
     return TK_COMMENT_BLOCK;
   }
   {EndOfLineComment} {
-    yyless(yyleng-1);  /* return \n to input stream */
+    yyless_line_terminator();  /* return line terminator to input stream */
     UpdateLocation();
     return TK_EOL_COMMENT;
   }
@@ -1618,7 +1628,7 @@ zi_zp { UpdateLocation(); return TK_zi_zp; }
     return TK_COMMENT_BLOCK;
   }
   {EndOfLineComment} {
-    yyless(yyleng-1);  /* return \n to input stream */
+    yyless_line_terminator();  /* return line terminator to input stream */
     UpdateLocation();
     return TK_EOL_COMMENT;
   }
@@ -1663,7 +1673,7 @@ zi_zp { UpdateLocation(); return TK_zi_zp; }
 . { UpdateLocation(); return yytext[0]; }
 
 {LineContinuation} {
-  yyless(yyleng-1);  /* return \n to input stream */
+  yyless_line_terminator();  /* return line terminator to input stream */
   UpdateLocation();
   return TK_LINE_CONT;
 }
