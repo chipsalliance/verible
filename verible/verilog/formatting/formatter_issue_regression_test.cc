@@ -146,6 +146,57 @@ TEST(FormatterEndToEndTest, TimescaleCrlfEolComment) {
   RunFormatterTestCases(style, kTestCases);
 }
 
+// Regression for https://github.com/chipsalliance/verible/issues/2617:
+// lexer states that returned the line terminator with yyless(yyleng-1) left
+// `\r` in the preceding token on CRLF files, so the formatter output was not
+// lexically equivalent to the input.
+TEST(FormatterEndToEndTest, CrlfEolCommentAfterDotAndLibrary) {
+  static constexpr FormatterTestCase kTestCases[] = {
+      // AFTER_DOT.
+      {"module m;\r\n"
+       "  initial a. // c\r\n"
+       " b = 1;\r\n"
+       "endmodule\r\n",
+       "module m;\r\n"
+       "  initial\r\n"
+       "    a.  // c\r\n"
+       "    b = 1;\r\n"
+       "endmodule\r\n"},
+      // LIBRARY_EXPECT_ID.
+      {"library // c\r\n"
+       " foolib *.v;\r\n",
+       "library  // c\r\n"
+       "foolib *.v;\r\n"},
+      // LF control: these paths already passed lexical verification.
+      {"module m;\n"
+       "  initial a. // c\n"
+       " b = 1;\n"
+       "endmodule\n",
+       "module m;\n"
+       "  initial\n"
+       "    a.  // c\n"
+       "    b = 1;\n"
+       "endmodule\n"},
+  };
+  FormatStyle style;
+  style.line_terminator = verible::LineTerminatorOptionStyle::kAuto;
+  RunFormatterTestCases(style, kTestCases);
+}
+
+// A `define whose body ends in a line continuation right before EOF used to
+// leave the `\r` of a CRLF terminator in the PP_define_body token, and the
+// formatter wrote "\r\r\n".
+TEST(FormatterEndToEndTest, CrlfDefineLineContinuationAtEof) {
+  static constexpr FormatterTestCase kTestCases[] = {
+      {"`define X a \\\r\n", "`define X a \\\r\n"},
+      // LF control.
+      {"`define X a \\\n", "`define X a \\\n"},
+  };
+  FormatStyle style;
+  style.line_terminator = verible::LineTerminatorOptionStyle::kAuto;
+  RunFormatterTestCases(style, kTestCases);
+}
+
 // Regression for https://github.com/chipsalliance/verible/issues/2542:
 // Continuation EOL comments after a wrapped assign must keep a stable column
 // across re-format (convergence).

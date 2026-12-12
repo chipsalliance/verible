@@ -2064,6 +2064,92 @@ static std::initializer_list<LexerTestData> kUnfilteredDirectiveTests = {
     // {{DR_pragma, "`pragma"}, " fragma", {TK_NEWLINE, "\n"}},
 };
 
+// Issue #2617: states that return the trailing line terminator to the input
+// with yyless() must treat CRLF as a two-byte terminator, otherwise the `\r`
+// stays in the preceding token (e.g. "// c\r" followed by a bare "\n").
+static std::initializer_list<LexerTestData> kUnfilteredCrlfTests = {
+    // AFTER_DOT
+    {{SymbolIdentifier, "a"},
+     {'.', "."},
+     {TK_SPACE, " "},
+     {TK_EOL_COMMENT, "// c"},
+     {TK_NEWLINE, "\r\n"},
+     {TK_SPACE, " "},
+     {SymbolIdentifier, "b"}},
+    // LIBRARY_EXPECT_ID
+    {{TK_library, "library"},
+     {TK_SPACE, " "},
+     {TK_EOL_COMMENT, "// c"},
+     {TK_NEWLINE, "\r\n"},
+     {TK_SPACE, " "},
+     {SymbolIdentifier, "foolib"},
+     {TK_SPACE, " "},
+     {TK_FILEPATH, "*.v"},
+     {';', ";"}},
+    // PP_EXPECT_IF_ID
+    {{PP_ifdef, "`ifdef"},
+     {TK_SPACE, " "},
+     {TK_EOL_COMMENT, "// c"},
+     {TK_NEWLINE, "\r\n"},
+     {TK_SPACE, " "},
+     {SymbolIdentifier, "FOO"},
+     {TK_NEWLINE, "\r\n"}},
+    // EDGES_POSSIBLY
+    {{TK_edge, "edge"},
+     {TK_SPACE, " "},
+     {TK_EOL_COMMENT, "// c"},
+     {TK_NEWLINE, "\r\n"},
+     {TK_SPACE, " "},
+     {'[', "["},
+     {TK_edge_descriptor, "01"},
+     {']', "]"}},
+    // Line continuation
+    {{SymbolIdentifier, "a"},
+     {TK_SPACE, " "},
+     {TK_LINE_CONT, "\\"},
+     {TK_NEWLINE, "\r\n"},
+     {'+', "+"},
+     {TK_SPACE, " "},
+     {SymbolIdentifier, "b"}},
+    // IN_EOL_COMMENT, comment ending in a line continuation
+    {{TK_EOL_COMMENT, "// c "},
+     {TK_LINE_CONT, "\\"},
+     {TK_NEWLINE, "\r\n"},
+     {SymbolIdentifier, "a"}},
+    // PP_CONSUME_BODY, line continuation right before EOF
+    {{PP_define, "`define"},
+     {TK_SPACE, " "},
+     {PP_Identifier, "X"},
+     {TK_SPACE, " "},
+     {PP_define_body, "a \\"},
+     {TK_NEWLINE, "\r\n"}},
+    // LF and lone-CR terminators must keep working.
+    {{TK_EOL_COMMENT, "// c "},
+     {TK_LINE_CONT, "\\"},
+     {TK_NEWLINE, "\n"},
+     {SymbolIdentifier, "a"}},
+    {{PP_define, "`define"},
+     {TK_SPACE, " "},
+     {PP_Identifier, "X"},
+     {TK_SPACE, " "},
+     {PP_define_body, "a \\"},
+     {TK_NEWLINE, "\n"}},
+    {{SymbolIdentifier, "a"},
+     {'.', "."},
+     {TK_SPACE, " "},
+     {TK_EOL_COMMENT, "// c"},
+     {TK_NEWLINE, "\n"},
+     {TK_SPACE, " "},
+     {SymbolIdentifier, "b"}},
+    {{SymbolIdentifier, "a"},
+     {'.', "."},
+     {TK_SPACE, " "},
+     {TK_EOL_COMMENT, "// c"},
+     {TK_NEWLINE, "\r"},
+     {TK_SPACE, " "},
+     {SymbolIdentifier, "b"}},
+};
+
 static std::initializer_list<LexerTestData> kDirectiveTests = {
     {{DR_timescale, "`timescale"}},
     {{DR_timescale, "`timescale"},
@@ -2375,6 +2461,30 @@ TEST(VerilogLexerTest, PreprocessorUnfiltered) {
 TEST(VerilogLexerTest, Directives) { TestLexer(kDirectiveTests); }
 TEST(VerilogLexerTest, DirectivesUnfiltered) {
   TestLexer(kUnfilteredDirectiveTests);
+}
+TEST(VerilogLexerTest, CrlfLineTerminators) { TestLexer(kUnfilteredCrlfTests); }
+
+// The IGNORE_REST_OF_LINE and ENCRYPTED states skip text without emitting
+// tokens, which the table-driven tests above cannot express.  The newline
+// that follows the skipped text must still come back as one "\r\n" token.
+TEST(VerilogLexerTest, CrlfAfterSkippedText) {
+  static constexpr std::pair<std::string_view, std::string_view> kCases[] = {
+      {"`uselib lib=foo\r\n", "\r\n"},
+      {"`protected\r\nabc\r\n`endprotected\r\n", "\r\n"},
+      {"`pragma protect end_protected\r\n", "\r\n"},
+      // LF controls.
+      {"`uselib lib=foo\n", "\n"},
+      {"`protected\nabc\n`endprotected\n", "\n"},
+  };
+  for (const auto &[code, expected_newline] : kCases) {
+    VerilogLexer lexer(code);
+    std::vector<std::string_view> newlines;
+    for (const TokenInfo *token = &lexer.DoNextToken(); !token->isEOF();
+         token = &lexer.DoNextToken()) {
+      if (token->token_enum() == TK_NEWLINE) newlines.push_back(token->text());
+    }
+    EXPECT_THAT(newlines, ElementsAre(expected_newline)) << code;
+  }
 }
 TEST(VerilogLexerTest, Library) { TestLexer(kLibraryTests); }
 
