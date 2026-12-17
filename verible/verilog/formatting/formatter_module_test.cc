@@ -3214,6 +3214,32 @@ TEST(FormatterEndToEndTest, DefaultDisableAndClockingStatements) {
        "  x_a :\n"
        "  assert property (y);\n"
        "endmodule\n"},
+      // The label split does not depend on the kind of labeled statement:
+      // deferred immediate assertion and cover sequence.
+      {"module m;\n"
+       "  default disable iff (!rst_ni);\n"
+       "\n"
+       "  x_a :\n"
+       "  assert final (a_i);\n"
+       "endmodule\n",
+       "module m;\n"
+       "  default disable iff (!rst_ni);\n"
+       "\n"
+       "  x_a :\n"
+       "  assert final (a_i);\n"
+       "endmodule\n"},
+      {"module m;\n"
+       "  default disable iff (!rst_ni);\n"
+       "\n"
+       "  x_a :\n"
+       "  cover sequence (@(posedge clk_i) a_i);\n"
+       "endmodule\n",
+       "module m;\n"
+       "  default disable iff (!rst_ni);\n"
+       "\n"
+       "  x_a :\n"
+       "  cover sequence (@(posedge clk_i) a_i);\n"
+       "endmodule\n"},
   };
 
   FormatStyle style;  // default column_limit (100)
