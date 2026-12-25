@@ -281,7 +281,8 @@ DiffStatus FormatEquivalent(std::string_view left, std::string_view right,
 static bool ObfuscationEquivalentTokens(const TokenInfo &l,
                                         const TokenInfo &r) {
   const auto l_vtoken_enum = verilog_tokentype(l.token_enum());
-  if (IsIdentifierLike(l_vtoken_enum)) {
+  if (IsIdentifierLike(l_vtoken_enum) ||
+      l_vtoken_enum == verilog_tokentype::MacroNumericWidth) {
     return l.EquivalentBySpace(r);
   }
   return l.EquivalentWithoutLocation(r);
