@@ -67,6 +67,17 @@ const verible::TokenInfo *GetParameterToken(const verible::Symbol &symbol) {
   return &leaf->get();
 }
 
+const verible::TokenInfo *GetDefparamToken(const verible::Symbol &symbol) {
+  if (symbol.Tag() != verible::NodeTag(NodeEnum::kParameterOverride)) {
+    return nullptr;
+  }
+  const auto *keyword =
+      verible::GetSubtreeAsLeaf(symbol, NodeEnum::kParameterOverride, 0);
+  if (keyword == nullptr) return nullptr;
+  CHECK_EQ(keyword->get().token_enum(), TK_defparam);
+  return &keyword->get();
+}
+
 const verible::Symbol *GetParamTypeSymbol(const verible::Symbol &symbol) {
   return verible::GetSubtreeAsSymbol(symbol, NodeEnum::kParamDeclaration, 1);
 }

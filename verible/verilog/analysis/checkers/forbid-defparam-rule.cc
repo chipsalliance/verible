@@ -18,23 +18,14 @@
 #include <string_view>
 
 #include "verible/common/analysis/lint-rule-status.h"
-#include "verible/common/analysis/matcher/bound-symbol-manager.h"
-#include "verible/common/analysis/matcher/matcher.h"
-#include "verible/common/text/concrete-syntax-leaf.h"
 #include "verible/common/text/symbol.h"
 #include "verible/common/text/syntax-tree-context.h"
-#include "verible/common/text/tree-utils.h"
-#include "verible/common/util/logging.h"
-#include "verible/verilog/CST/verilog-matchers.h"
-#include "verible/verilog/CST/verilog-nonterminals.h"
+#include "verible/verilog/CST/parameters.h"
 #include "verible/verilog/analysis/descriptions.h"
 #include "verible/verilog/analysis/lint-rule-registry.h"
-#include "verible/verilog/parser/verilog-token-enum.h"
 
 namespace verilog {
 namespace analysis {
-
-using verible::matcher::Matcher;
 
 // Register the lint rule
 VERILOG_REGISTER_LINT_RULE(ForbidDefparamRule);
@@ -50,24 +41,10 @@ const LintRuleDescriptor &ForbidDefparamRule::GetDescriptor() {
   return d;
 }
 
-// Matches the defparam construct.
-static const Matcher &OverrideMatcher() {
-  static const Matcher matcher(NodekParameterOverride());
-  return matcher;
-}
-
 void ForbidDefparamRule::HandleSymbol(
     const verible::Symbol &symbol, const verible::SyntaxTreeContext &context) {
-  verible::matcher::BoundSymbolManager manager;
-  if (OverrideMatcher().Matches(symbol, &manager)) {
-    const verible::SyntaxTreeLeaf *defparam =
-        GetSubtreeAsLeaf(symbol, NodeEnum::kParameterOverride, 0);
-    if (defparam) {
-      const auto &defparam_token = defparam->get();
-      CHECK_EQ(defparam_token.token_enum(), TK_defparam);
-      violations_.insert(
-          verible::LintViolation(defparam_token, kMessage, context));
-    }
+  if (const auto *defparam = GetDefparamToken(symbol)) {
+    violations_.insert(verible::LintViolation(*defparam, kMessage, context));
   }
 }
 
