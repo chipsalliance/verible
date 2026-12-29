@@ -35,6 +35,7 @@ TEST(ForbidDefparamRuleTests, Various) {
       {""},
       {"module parameterized #(parameter int MY_PARAM = 0); endmodule; "
        "module foo; parameterized p0(); endmodule"},
+      {"module foo; parameterized #(.MY_PARAM(1)) p0(); endmodule"},
 
       {"module parameterized #(parameter int MY_PARAM = 0); endmodule; "
        "module foo; ",
@@ -56,6 +57,10 @@ TEST(ForbidDefparamRuleTests, Various) {
        {kToken, "defparam"},
        " p0.SECOND_PARAM = 2; "
        "parameterized p0(); endmodule"},
+
+      {"module foo; ",
+       {kToken, "defparam"},
+       " p0.MY_PARAM = 1, p0.SECOND_PARAM = 2; endmodule"},
 
       {"module foo; wire not_defparam; endmodule"},
   };

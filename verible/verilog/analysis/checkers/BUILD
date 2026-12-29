@@ -321,18 +321,11 @@ cc_library(
     deps = [
         "//verible/common/analysis:lint-rule-status",
         "//verible/common/analysis:syntax-tree-lint-rule",
-        "//verible/common/analysis/matcher",
-        "//verible/common/analysis/matcher:bound-symbol-manager",
-        "//verible/common/text:concrete-syntax-leaf",
         "//verible/common/text:symbol",
         "//verible/common/text:syntax-tree-context",
-        "//verible/common/text:tree-utils",
-        "//verible/common/util:logging",
-        "//verible/verilog/CST:verilog-matchers",  # fixdeps: keep
-        "//verible/verilog/CST:verilog-nonterminals",
+        "//verible/verilog/CST:parameters",
         "//verible/verilog/analysis:descriptions",
         "//verible/verilog/analysis:lint-rule-registry",
-        "//verible/verilog/parser:verilog-token-enum",
     ],
     alwayslink = 1,
 )

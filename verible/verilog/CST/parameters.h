@@ -75,6 +75,12 @@ verilog_tokentype GetParamKeyword(const verible::Symbol &);
 // Returns the token for kParamDeclaration symbol
 const verible::TokenInfo *GetParameterToken(const verible::Symbol &symbol);
 
+// Returns the defparam keyword token from a kParameterOverride node, or
+// nullptr if the symbol is not a parameter override or the keyword is absent.
+// A non-null first child of a parameter override must be a TK_defparam leaf.
+// Violating this invariant is a fatal error.
+const verible::TokenInfo *GetDefparamToken(const verible::Symbol &symbol);
+
 // Returns a pointer to either TK_type or kParamType node, which holds the param
 // type, id, and dimensions info for that parameter.
 const verible::Symbol *GetParamTypeSymbol(const verible::Symbol &);

@@ -640,6 +640,7 @@ cc_test(
     deps = [
         ":match-test-utils",
         ":parameters",
+        ":verilog-matchers",
         ":verilog-nonterminals",
         "//verible/common/analysis:syntax-tree-search",
         "//verible/common/analysis:syntax-tree-search-test-utils",

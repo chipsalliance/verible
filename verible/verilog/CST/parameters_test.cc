@@ -30,6 +30,7 @@
 #include "verible/common/util/casts.h"
 #include "verible/common/util/logging.h"
 #include "verible/verilog/CST/match-test-utils.h"
+#include "verible/verilog/CST/verilog-matchers.h"  // IWYU pragma: keep
 #include "verible/verilog/CST/verilog-nonterminals.h"
 #include "verible/verilog/analysis/verilog-analyzer.h"
 #include "verible/verilog/parser/verilog-token-enum.h"
@@ -180,6 +181,33 @@ TEST(GetParameterTokenTest, BasicTests) {
         GetParameterToken(*param_declarations.front().match);
     EXPECT_EQ(name_token->text(), test.second);
   }
+}
+
+TEST(GetDefparamTokenTest, ParameterOverride) {
+  VerilogAnalyzer analyzer("module m; defparam u.Width = 8; endmodule", "");
+  ASSERT_OK(analyzer.Analyze());
+  const auto &root = analyzer.Data().SyntaxTree();
+  const auto overrides =
+      verible::SearchSyntaxTree(*root, NodekParameterOverride());
+  ASSERT_EQ(overrides.size(), 1);
+  const auto *token = GetDefparamToken(*overrides.front().match);
+  ASSERT_NE(token, nullptr);
+  EXPECT_EQ(token->token_enum(), TK_defparam);
+  EXPECT_EQ(token->text(), "defparam");
+}
+
+TEST(GetDefparamTokenTest, ParameterDeclaration) {
+  VerilogAnalyzer analyzer("module m; parameter Width = 8; endmodule", "");
+  ASSERT_OK(analyzer.Analyze());
+  const auto declarations =
+      FindAllParamDeclarations(*analyzer.Data().SyntaxTree());
+  ASSERT_EQ(declarations.size(), 1);
+  EXPECT_EQ(GetDefparamToken(*declarations.front().match), nullptr);
+}
+
+TEST(GetDefparamTokenTest, MissingKeyword) {
+  const auto node = verible::MakeTaggedNode(NodeEnum::kParameterOverride);
+  EXPECT_EQ(GetDefparamToken(*node), nullptr);
 }
 
 // Tests that GetParamTypeSymbol correctly returns the kParamType node.
